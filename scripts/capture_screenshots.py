@@ -68,10 +68,11 @@ def run_strategy(page, frame, done_text):
 
 
 def open_tab(page, frame, name, filename):
-    tab = frame.get_by_role("tab", name=re.compile(re.escape(name))).first
-    tab.click(timeout=60000)
+    scroll_top(page)
+    scroll_main(page, 1050)
+    tab = frame.get_by_text(name, exact=False).first
+    tab.click(timeout=60000, force=True)
     settle(page, 3000)
-    scroll_main(page, 620)
     shot(page, filename)
 
 

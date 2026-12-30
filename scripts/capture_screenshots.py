@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Ujan Ganguli and contributors
+# SPDX-FileCopyrightText: 2026 Ujan Ganguli and contributors
 # SPDX-License-Identifier: MIT
 """Capture README screenshots from the live Streamlit app.
 

@@ -67,11 +67,12 @@ def run_strategy(page, frame, done_text):
     settle(page, 4000)
 
 
-def open_tab(page, frame, name, filename):
+def open_tab(page, frame, index, filename):
     scroll_top(page)
     scroll_main(page, 1050)
-    tab = frame.get_by_text(name, exact=False).first
-    tab.click(timeout=60000, force=True)
+    tabs = frame.get_by_role("tab")
+    print(f"tabs: {tabs.all_inner_texts()}", flush=True)
+    tabs.nth(index).click(timeout=60000, force=True)
     settle(page, 3000)
     shot(page, filename)
 
@@ -93,8 +94,8 @@ def capture(browser):
 
     scroll_main(page, 1050)
     shot(page, "03-price-signals.png")
-    open_tab(page, frame, "Equity & Drawdown", "04-equity-drawdown.png")
-    open_tab(page, frame, "Factor Diagnostics", "05-factor-diagnostics.png")
+    open_tab(page, frame, 1, "04-equity-drawdown.png")
+    open_tab(page, frame, 3, "05-factor-diagnostics.png")
 
     scroll_top(page)
     click_text(frame, "Print-Friendly Summary", exact=False)

@@ -61,9 +61,8 @@ def click_text(frame, text, exact=True):
 
 def wait_text(frame, text, timeout=120000):
     try:
-        frame.get_by_text(text, exact=False).first.wait_for(
-            state="visible", timeout=timeout,
-        )
+        target = frame.get_by_text(text, exact=False).first
+        target.wait_for(state="visible", timeout=timeout)
     except Exception:
         print(f"continuing without seeing {text}", flush=True)
 

@@ -22,10 +22,9 @@ def app_frame(page):
     page.wait_for_timeout(3000)
     for selector in ("iframe[title='streamlitApp']", "iframe"):
         frame = page.frame_locator(selector).first
+        heading = frame.get_by_text("Quantitative Strategy Engine v2").first
         try:
-            frame.get_by_text("Quantitative Strategy Engine v2").first.wait_for(
-                state="visible", timeout=60000
-            )
+            heading.wait_for(state="visible", timeout=60000)
             return frame
         except Exception:
             continue
@@ -61,19 +60,16 @@ def click_text(frame, text, exact=True):
 
 
 def run_strategy(page, frame, done_text):
-    frame.get_by_role("button", name=re.compile("Run Strategy")).first.click(
-        timeout=60000
-    )
-    frame.get_by_text(done_text, exact=False).first.wait_for(
-        state="visible", timeout=300000
-    )
+    button = frame.get_by_role("button", name=re.compile("Run Strategy")).first
+    button.click(timeout=60000)
+    done = frame.get_by_text(done_text, exact=False).first
+    done.wait_for(state="visible", timeout=300000)
     settle(page, 4000)
 
 
 def open_tab(page, frame, name, filename):
-    frame.get_by_role("tab", name=re.compile(re.escape(name))).first.click(
-        timeout=60000
-    )
+    tab = frame.get_by_role("tab", name=re.compile(re.escape(name))).first
+    tab.click(timeout=60000)
     settle(page, 3000)
     scroll_main(page, 620)
     shot(page, filename)
@@ -82,7 +78,7 @@ def open_tab(page, frame, name, filename):
 def capture(browser):
     page = browser.new_page(viewport={"width": 1600, "height": 1000})
     page.goto(APP_URL, wait_until="domcontentloaded", timeout=120000)
-    wake = page.get_by_role("button", name=re.compile("get this app back up|Wake"))
+    wake = page.get_by_role("button", name=re.compile("get this app back up"))
     if wake.count():
         wake.first.click()
     frame = app_frame(page)
@@ -127,14 +123,9 @@ def capture(browser):
     shot(page, "09-finance-glossary.png")
     page.close()
 
-    mobile = browser.new_page(
-        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
-    )
+    mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
     mobile.goto(APP_URL, wait_until="domcontentloaded", timeout=120000)
-    mobile_frame = app_frame(mobile)
-    mobile_frame.get_by_text("Quantitative Strategy Engine v2").first.wait_for(
-        timeout=60000
-    )
+    app_frame(mobile)
     settle(mobile, 4000)
     shot(mobile, "10-mobile-overview.png")
     mobile.close()

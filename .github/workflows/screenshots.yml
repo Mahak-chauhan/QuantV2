@@ -2,6 +2,9 @@ name: Screenshots
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - docs/readme-screenshots
 
 permissions:
   contents: write

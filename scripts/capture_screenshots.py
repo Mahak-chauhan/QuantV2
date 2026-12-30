@@ -59,6 +59,15 @@ def click_text(frame, text, exact=True):
     frame.get_by_text(text, exact=exact).first.click(timeout=60000)
 
 
+def wait_text(frame, text, timeout=120000):
+    try:
+        frame.get_by_text(text, exact=False).first.wait_for(
+            state="visible", timeout=timeout
+        )
+    except Exception:
+        print(f"continuing without seeing {text}", flush=True)
+
+
 def run_strategy(page, frame, done_text):
     button = frame.get_by_role("button", name=re.compile("Run Strategy")).first
     button.click(timeout=60000)
@@ -95,7 +104,7 @@ def capture(browser):
     scroll_main(page, 1050)
     shot(page, "03-price-signals.png")
     open_tab(page, frame, 1, "04-equity-drawdown.png")
-    open_tab(page, frame, 3, "05-factor-diagnostics.png")
+    open_tab(page, frame, 4, "05-factor-diagnostics.png")
 
     scroll_top(page)
     click_text(frame, "Print-Friendly Summary", exact=False)
@@ -113,13 +122,13 @@ def capture(browser):
 
     scroll_top(page)
     click_text(frame, "Market News")
-    frame.get_by_text("ARTICLES", exact=True).first.wait_for(timeout=180000)
+    wait_text(frame, "ARTICLES", timeout=180000)
     settle(page, 6000)
     scroll_top(page)
     shot(page, "08-market-news.png")
 
     click_text(frame, "Finance Glossary")
-    frame.get_by_text("TERMS SHOWN", exact=True).first.wait_for(timeout=120000)
+    wait_text(frame, "TERMS SHOWN")
     settle(page, 3000)
     scroll_top(page)
     shot(page, "09-finance-glossary.png")

@@ -15,7 +15,7 @@
 </div>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/UjanGanguli/QuantV2/main/assets/preview_single_stock.png" alt="QuantEngine v2 single-stock dashboard preview showing candlestick chart, signals, and performance metrics" width="100%">
+  <img src="assets/screenshots/02-backtest-summary.png" alt="QuantEngine v2 single-stock dashboard preview showing candlestick chart, signals, and performance metrics" width="100%">
 </p>
 
 QuantEngine v2 is an institutional-grade quantitative trading research and backtesting platform built for NSE (National Stock Exchange of India) equities. It combines graded multi-factor alpha signals, market regime classification, volatility-targeted position sizing, square-root market impact and NSE statutory cost modeling, walk-forward parameter optimization, block-bootstrap significance testing, and cross-sectional portfolio analytics.
@@ -39,6 +39,33 @@ flowchart LR
 2. Market Data Retrieval: Automatically loads historical price data and market news for NSE equities.
 3. Strategy and Risk Calculations: Evaluates momentum and volume signals, determines market trend regimes, and calculates trade entry and exit levels.
 4. Interactive Performance Reports: Generates equity growth curves, drawdown charts, and risk-adjusted return ratios.
+## Screenshots
+
+These views were captured from the live Streamlit app. They show the main research modes and the controls used to run them.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>Overview and controls</strong><br><img src="assets/screenshots/01-overview-controls.png" alt="QuantEngine v2 overview with strategy controls in the sidebar" width="100%"></td>
+    <td width="50%" valign="top"><strong>Backtest summary</strong><br><img src="assets/screenshots/02-backtest-summary.png" alt="Backtest summary with headline performance metrics" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Price and signals</strong><br><img src="assets/screenshots/03-price-signals.png" alt="Price chart with strategy signals" width="100%"></td>
+    <td width="50%" valign="top"><strong>Equity and drawdown</strong><br><img src="assets/screenshots/04-equity-drawdown.png" alt="Equity curve and drawdown chart" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Factor diagnostics</strong><br><img src="assets/screenshots/05-factor-diagnostics.png" alt="Factor diagnostics for the selected stock" width="100%"></td>
+    <td width="50%" valign="top"><strong>Print friendly summary</strong><br><img src="assets/screenshots/06-print-friendly-summary.png" alt="Print friendly summary of the backtest" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Cross sectional ranking</strong><br><img src="assets/screenshots/07-cross-sectional-ranking.png" alt="Cross sectional ranking across the stock universe" width="100%"></td>
+    <td width="50%" valign="top"><strong>Market news</strong><br><img src="assets/screenshots/08-market-news.png" alt="Market news headlines in the app" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>Finance glossary</strong><br><img src="assets/screenshots/09-finance-glossary.png" alt="Finance glossary with searchable terms" width="100%"></td>
+    <td width="50%" valign="top" align="center"><strong>Mobile overview</strong><br><img src="assets/screenshots/10-mobile-overview.png" alt="QuantEngine v2 overview on a mobile screen" width="320"></td>
+  </tr>
+</table>
+
 
 ## Key Capabilities
 

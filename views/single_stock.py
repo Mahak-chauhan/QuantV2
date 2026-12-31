@@ -51,7 +51,13 @@ from quant_engine import (
     run_backtest,
     run_walk_forward,
 )
-from views.helpers import FACTOR_TOOLTIPS, render_metric_card, safe_filename, short_window_warning
+from views.helpers import (
+    FACTOR_TOOLTIPS,
+    dataframe_to_safe_csv_bytes,
+    render_metric_card,
+    safe_filename,
+    short_window_warning,
+)
 from views.news import render_news_cards
 
 
@@ -553,7 +559,7 @@ def _render_single_stock_results(
             )
             st.download_button(
                 "Download Top Drawdowns CSV",
-                data=dd_episodes.to_csv(index=False).encode("utf-8"),
+                data=dataframe_to_safe_csv_bytes(dd_episodes, index=False),
                 file_name=safe_filename(
                     f"{ticker.removesuffix('.NS')}_top_drawdowns.csv",
                     default="top_drawdowns.csv",
@@ -570,7 +576,7 @@ def _render_single_stock_results(
         eq_export_df.index.name = "date"
         st.download_button(
             "Download Equity & Signals CSV",
-            data=eq_export_df.to_csv().encode("utf-8"),
+            data=dataframe_to_safe_csv_bytes(eq_export_df),
             file_name=safe_filename(
                 f"{ticker.replace('.NS', '')}_equity_signals.csv",
                 default="equity_signals.csv",
@@ -674,7 +680,7 @@ def _render_single_stock_results(
                 rolling = pd.DataFrame(factor_corr["rolling"])
                 st.download_button(
                     "Download Rolling Factor Correlations CSV",
-                    data=rolling.to_csv(index_label="date").encode("utf-8"),
+                    data=dataframe_to_safe_csv_bytes(rolling, index_label="date"),
                     file_name=safe_filename(
                         f"{ticker.removesuffix('.NS')}_rolling_factor_correlations.csv",
                         default="rolling_factor_correlations.csv",
@@ -748,7 +754,7 @@ def _render_single_stock_results(
             st.dataframe(cost_sensitivity, use_container_width=True, hide_index=True)
             st.download_button(
                 "Download Cost Sensitivity CSV",
-                data=cost_sensitivity.to_csv(index=False).encode("utf-8"),
+                data=dataframe_to_safe_csv_bytes(cost_sensitivity, index=False),
                 file_name=safe_filename(
                     f"{ticker.replace('.NS', '')}_cost_sensitivity.csv",
                     default="cost_sensitivity.csv",
@@ -910,7 +916,7 @@ def _render_single_stock_results(
             with dl1:
                 st.download_button(
                     "Download Trade Log CSV",
-                    data=trade_df.to_csv(index=False).encode("utf-8"),
+                    data=dataframe_to_safe_csv_bytes(trade_df, index=False),
                     file_name=safe_filename(
                         f"{ticker.replace('.NS', '')}_trades.csv",
                         default="trades.csv",

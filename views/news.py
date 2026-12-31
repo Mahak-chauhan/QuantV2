@@ -19,6 +19,7 @@ from data_layer import (
 from quant_engine import STOCK_UNIVERSE, normalize_nse_ticker
 from views.helpers import (
     empty_filter_guidance,
+    escape_markdown,
     render_metric_card,
     safe_external_url,
     safe_filename,
@@ -68,17 +69,20 @@ def render_news_cards(
         with st.container(border=True):
             header_col, link_col = st.columns([5, 1])
             with header_col:
-                st.markdown(f"**{item['title']}**")
+                safe_title = escape_markdown(item.get("title", ""))
+                if safe_title:
+                    st.markdown(f"**{safe_title}**")
                 source_name = _format_source_label(item.get("source_ticker", ""))
+                safe_tone = escape_markdown(tone)
                 meta_parts = [
-                    item.get("publisher", "Yahoo Finance"),
-                    item.get("published_at", "Recent"),
-                    item.get("category", "Market News"),
-                    source_name,
-                    f"Tone: {tone}",
+                    escape_markdown(item.get("publisher", "Yahoo Finance")),
+                    escape_markdown(item.get("published_at", "Recent")),
+                    escape_markdown(item.get("category", "Market News")),
+                    escape_markdown(source_name),
+                    f"Tone: {safe_tone}" if safe_tone else "",
                 ]
                 st.caption(" | ".join(p for p in meta_parts if p))
-                summary = item.get("summary", "").strip()
+                summary = escape_markdown(item.get("summary", ""))
                 if summary:
                     st.write(summary)
             with link_col:

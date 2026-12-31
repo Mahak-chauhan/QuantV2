@@ -334,3 +334,41 @@ def empty_filter_guidance(active_filters=None, item_label="stocks"):
         f"Try relaxing the {filters[0]} first, "
         "or clear the filters to see results again."
     )
+
+
+_MD_CONTROL_RE = re.compile(r"([\\`*_\[\]{}~<>|#])")
+_MD_LIST_MARKER_RE = re.compile(r"^([-+])(\s)")
+_MD_ORDERED_LIST_RE = re.compile(r"^(\d+)\.(\s)")
+_MD_HRULE_RE = re.compile(r"^---+$")
+_MD_SCHEME_RE = re.compile(r"(?i)(https?|ftp|file)://")
+_MD_WWW_RE = re.compile(r"(?i)\bwww\.")
+_MD_EMAIL_RE = re.compile(r"(?<=[^\s@])@(?=[^\s@]+\.[^\s@]+)")
+
+
+def escape_markdown(text: object) -> str:
+    """Escape untrusted text for safe single-line display in Streamlit Markdown.
+
+    Collapses CR, LF, and TAB into spaces, strips other ASCII control characters,
+    escapes Markdown control punctuation, leading list/horizontal-rule markers,
+    paired '$' LaTeX delimiters, and bare URL or email autolink triggers.
+    Preserves normal punctuation (., ,, :, ;, (, ), ', ", !, ?, -, +, %, /, &),
+    single currency symbols (such as a lone '$50M'), and '@handle' mentions.
+    """
+    if text is None:
+        return ""
+    cleaned = str(text).replace("\r", " ").replace("\n", " ").replace("\t", " ")
+    cleaned = "".join(ch for ch in cleaned if ord(ch) >= 0x20 and ord(ch) != 0x7F)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        return ""
+
+    escaped = _MD_CONTROL_RE.sub(r"\\\1", cleaned)
+    if escaped.count("$") >= 2:
+        escaped = escaped.replace("$", r"\$")
+    escaped = _MD_LIST_MARKER_RE.sub(r"\\\1\2", escaped)
+    escaped = _MD_ORDERED_LIST_RE.sub(r"\1\\.\2", escaped)
+    escaped = _MD_HRULE_RE.sub(r"\\\g<0>", escaped)
+    escaped = _MD_SCHEME_RE.sub(r"\1\\://", escaped)
+    escaped = _MD_WWW_RE.sub(r"www\\.", escaped)
+    escaped = _MD_EMAIL_RE.sub(r"\\@", escaped)
+    return escaped

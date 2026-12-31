@@ -803,3 +803,57 @@ def test_ui_declutter_layout_markers():
     assert "Available Universe ({len(STOCK_UNIVERSE)} stocks)" in source
     assert ".block-container { padding-top: 4.5rem;" in source
 
+
+def test_compute_date_preset_range_and_short_history_clamping():
+    from datetime import date
+
+    ref_end = date(2026, 6, 15)
+    s_1y, e_1y = app.compute_date_preset_range("1Y", end_date=ref_end)
+    assert e_1y == ref_end
+    assert (e_1y - s_1y).days == 365
+
+    s_3y, _ = app.compute_date_preset_range("3Y", end_date=ref_end)
+    assert (ref_end - s_3y).days == 365 * 3
+
+    s_5y, _ = app.compute_date_preset_range("5Y", end_date=ref_end)
+    assert (ref_end - s_5y).days == 365 * 5
+
+    s_max, _ = app.compute_date_preset_range("Max", end_date=ref_end)
+    assert s_max == date(2000, 1, 1)
+
+    # Short history clamps 5Y and Max without producing invalid dates
+    short_min = date(2025, 1, 1)
+    s_clamped, e_clamped = app.compute_date_preset_range("5Y", end_date=ref_end, min_available_date=short_min)
+    assert s_clamped == short_min
+    assert s_clamped < e_clamped
+
+    # Single-day / same-day history still produces start < end
+    s_same, e_same = app.compute_date_preset_range("Max", end_date=ref_end, min_available_date=ref_end)
+    assert s_same < e_same
+
+
+def test_date_range_presets_update_and_preserve_manual_dates():
+    from datetime import date, timedelta
+
+    app_path = Path(__file__).resolve().parent.parent / "app.py"
+    at = AppTest.from_file(str(app_path))
+    at.run(timeout=20)
+    at.sidebar.toggle(key="w_use_custom_dates").set_value(True).run(timeout=20)
+    assert not at.exception
+
+    btn_1y = [b for b in at.sidebar.button if b.key == "w_date_preset_1y"]
+    assert btn_1y
+    btn_1y[0].click().run(timeout=20)
+    assert not at.exception
+    expected_end = date.today()
+    expected_start_1y = expected_end - timedelta(days=365)
+    assert at.sidebar.date_input(key="w_start_date").value == expected_start_1y
+    assert at.sidebar.date_input(key="w_end_date").value == expected_end
+
+    # Manual date edit after using a preset is preserved
+    manual_start = date(2022, 2, 1)
+    at.sidebar.date_input(key="w_start_date").set_value(manual_start).run(timeout=20)
+    assert not at.exception
+    assert at.sidebar.date_input(key="w_start_date").value == manual_start
+
+

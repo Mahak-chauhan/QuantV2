@@ -4,6 +4,7 @@
 """Single-Stock analysis workflow and results dashboard view."""
 
 import json
+from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
@@ -51,7 +52,13 @@ from quant_engine import (
     run_backtest,
     run_walk_forward,
 )
-from views.helpers import FACTOR_TOOLTIPS, render_metric_card, safe_filename, short_window_warning
+from views.helpers import (
+    FACTOR_TOOLTIPS,
+    format_data_freshness,
+    render_metric_card,
+    safe_filename,
+    short_window_warning,
+)
 from views.news import render_news_cards
 
 
@@ -318,6 +325,7 @@ def handle_single_stock_mode(
             "cost_sensitivity": cost_sensitivity,
             "breakeven_cost": breakeven_cost,
             "run_context": run_context,
+            "loaded_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
             "mode": "single",
         }
         st.session_state["results_single_v2"] = res_payload
@@ -356,6 +364,8 @@ def _render_single_stock_results(
             f"Window: {window_lbl} | MA {ctx.get('ma_fast')}/{ctx.get('ma_slow')} | "
             f"Exec: {ctx.get('execution_timing')} | Cost: {ctx.get('cost_bps')} bps"
         )
+        freshness_source = res.get("raw_df") if res.get("raw_df") is not None else res.get("signal_df")
+        st.caption(format_data_freshness(freshness_source, loaded_at=res.get("loaded_at")))
         window_warn = short_window_warning(len(res["raw_df"]))
         if window_warn:
             st.warning(window_warn)

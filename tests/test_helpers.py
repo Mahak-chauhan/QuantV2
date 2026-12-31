@@ -191,3 +191,28 @@ def test_render_news_cards_shows_empty_filter_guidance(monkeypatch):
     news.render_news_cards([], empty_message=guidance)
     assert messages == [guidance]
     assert "keyword filter first" in messages[0]
+
+
+def test_format_data_freshness_present_and_missing():
+    from datetime import datetime, timezone
+
+    import pandas as pd
+
+    from views.helpers import format_data_freshness
+
+    df = pd.DataFrame(
+        {"Close": [100.0, 101.0]},
+        index=pd.to_datetime(["2026-01-02", "2026-01-05"]),
+    )
+    loaded = datetime(2026, 1, 5, 14, 30, tzinfo=timezone.utc)
+    msg = format_data_freshness(df, loaded_at=loaded)
+    assert "2026-01-05" in msg
+    assert "2026-01-05 14:30 UTC" in msg
+
+    universe = {"A.NS": df, "B.NS": pd.DataFrame()}
+    assert "2026-01-05" in format_data_freshness(universe)
+
+    assert format_data_freshness(None) == "Data freshness: unavailable"
+    assert format_data_freshness(pd.DataFrame()) == "Data freshness: unavailable"
+    assert format_data_freshness({}) == "Data freshness: unavailable"
+

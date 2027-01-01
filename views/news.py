@@ -123,14 +123,32 @@ def render_news_cards(
     )
 
 
+ALL_SOURCES_OPTION = "All Sources"
+
 DEFAULT_NEWS_FILTERS = {
     "w_news_category": "India Equities & Indices",
     "w_news_category_pills": "India Equities & Indices",
     "w_news_recency": "All",
     "w_news_tickers": "",
     "w_news_keyword": "",
+    "w_news_source": ALL_SOURCES_OPTION,
     "w_news_limit": 20,
 }
+
+
+def get_news_sources(articles: List[dict]) -> List[str]:
+    """Build sorted publisher source choices from loaded articles, prefixed by All Sources."""
+    publishers = sorted(
+        {str(a.get("publisher") or "").strip() for a in articles if str(a.get("publisher") or "").strip()}
+    )
+    return [ALL_SOURCES_OPTION] + publishers
+
+
+def filter_news_by_source(articles: List[dict], selected_source: str) -> List[dict]:
+    """Filter news articles to a specific publisher source while preserving order."""
+    if not selected_source or selected_source == ALL_SOURCES_OPTION:
+        return list(articles)
+    return [a for a in articles if str(a.get("publisher") or "").strip() == selected_source]
 
 
 def reset_news_filters() -> None:
@@ -248,6 +266,16 @@ def handle_market_news_mode(
 
     for a in articles:
         a["tone"] = classify_headline_tone(a.get("title", ""), a.get("summary", ""))
+
+    source_options = get_news_sources(articles)
+    if st.session_state.get("w_news_source") not in source_options:
+        st.session_state["w_news_source"] = ALL_SOURCES_OPTION
+    selected_source = st.selectbox(
+        "Filter by Source",
+        options=source_options,
+        key="w_news_source",
+    )
+    articles = filter_news_by_source(articles, selected_source)
 
     publishers = len({a.get("publisher", "") for a in articles if a.get("publisher")})
     categories_hit = len({a.get("category", "") for a in articles if a.get("category")})

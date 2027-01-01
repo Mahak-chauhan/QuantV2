@@ -10,7 +10,7 @@ from typing import Dict, List
 import pandas as pd
 import streamlit as st
 
-from views.helpers import render_metric_card, safe_filename
+from views.helpers import dataframe_to_safe_csv_bytes, render_metric_card, safe_filename
 
 GLOSSARY_CATEGORIES: List[str] = [
     "All Topics",
@@ -468,4 +468,4 @@ def build_glossary_csv(entries: List[Dict[str, str]] | None = None) -> bytes:
             "example",
         ],
     )
-    return export_df.to_csv(index=False).encode("utf-8")
+    return dataframe_to_safe_csv_bytes(export_df, index=False)

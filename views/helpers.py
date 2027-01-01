@@ -32,6 +32,33 @@ def short_window_warning(
     return None
 
 
+CSV_FORMULA_PREFIXES = ("=", "+", "@", "\t", "\r")
+
+
+def sanitize_csv_cell(value: object) -> object:
+    """Prefix formula-like string cells with a single quote while leaving numeric values untouched."""
+    if isinstance(value, str) and value.startswith(CSV_FORMULA_PREFIXES):
+        return f"'{value}"
+    return value
+
+
+def dataframe_to_safe_csv_bytes(
+    df: pd.DataFrame,
+    *,
+    index: bool = True,
+    index_label: Optional[str] = None,
+) -> bytes:
+    """Serialize a DataFrame to UTF-8 CSV bytes with spreadsheet formula neutralization."""
+    safe_df = df.copy()
+    for col in safe_df.columns:
+        dtype = safe_df[col].dtype
+        if not pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_datetime64_any_dtype(dtype):
+            safe_df[col] = safe_df[col].map(sanitize_csv_cell)
+    if index and not pd.api.types.is_numeric_dtype(safe_df.index.dtype) and not pd.api.types.is_datetime64_any_dtype(safe_df.index.dtype):
+        safe_df.index = safe_df.index.map(sanitize_csv_cell)
+    return safe_df.to_csv(index=index, index_label=index_label).encode("utf-8")
+
+
 def _extract_latest_date_str(data: object) -> Optional[str]:
     """Return ISO date string of the latest market bar from a DataFrame, dict, or date-like value."""
     if data is None:

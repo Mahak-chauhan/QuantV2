@@ -18,6 +18,7 @@ from data_layer import (
 )
 from quant_engine import STOCK_UNIVERSE, normalize_nse_ticker
 from views.helpers import (
+    dataframe_to_safe_csv_bytes,
     empty_filter_guidance,
     escape_markdown,
     render_metric_card,
@@ -117,7 +118,7 @@ def render_news_cards(
     export_df = pd.DataFrame(export_rows)
     st.download_button(
         "Download News Feed CSV",
-        data=export_df.to_csv(index=False).encode("utf-8"),
+        data=dataframe_to_safe_csv_bytes(export_df, index=False),
         file_name=safe_filename(csv_filename, default="quantengine_market_news.csv"),
         mime="text/csv",
     )

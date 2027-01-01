@@ -45,6 +45,7 @@ from quant_engine import (
 from views.helpers import (
     FACTOR_TOOLTIPS,
     count_active_holdings,
+    dataframe_to_safe_csv_bytes,
     empty_filter_guidance,
     format_data_freshness,
     render_metric_card,
@@ -377,7 +378,7 @@ def _render_cross_sectional_results(
         )
         st.download_button(
             "Download Universe Rankings CSV",
-            data=display_df.to_csv(index=False).encode("utf-8"),
+            data=dataframe_to_safe_csv_bytes(display_df, index=False),
             file_name=safe_filename("universe_rankings.csv"),
             mime="text/csv",
         )
@@ -417,7 +418,7 @@ def _render_cross_sectional_results(
                 )
                 st.download_button(
                     "Download Portfolio Allocation CSV",
-                    data=weight_df.to_csv(index=False).encode("utf-8"),
+                    data=dataframe_to_safe_csv_bytes(weight_df, index=False),
                     file_name=safe_filename("portfolio_allocation.csv"),
                     mime="text/csv",
                 )
@@ -565,7 +566,7 @@ def _render_cross_sectional_results(
                 )
                 st.download_button(
                     "Download Portfolio Top Drawdowns CSV",
-                    data=port_dd_episodes.to_csv(index=False).encode("utf-8"),
+                    data=dataframe_to_safe_csv_bytes(port_dd_episodes, index=False),
                     file_name=safe_filename("portfolio_top_drawdowns.csv"),
                     mime="text/csv",
                 )
@@ -576,7 +577,7 @@ def _render_cross_sectional_results(
             port_eq_export.index.name = "date"
             st.download_button(
                 "Export Portfolio Equity Curve (CSV)",
-                data=port_eq_export.to_csv().encode("utf-8"),
+                data=dataframe_to_safe_csv_bytes(port_eq_export),
                 file_name=safe_filename("portfolio_equity_curve.csv"),
                 mime="text/csv",
             )
@@ -586,7 +587,7 @@ def _render_cross_sectional_results(
                     st.dataframe(port_rebal_df, use_container_width=True, hide_index=True)
                     st.download_button(
                         "Export Portfolio Rebalance Log (CSV)",
-                        data=port_rebal_df.to_csv(index=False).encode("utf-8"),
+                        data=dataframe_to_safe_csv_bytes(port_rebal_df, index=False),
                         file_name=safe_filename("portfolio_rebalance_log.csv"),
                         mime="text/csv",
                     )
@@ -718,7 +719,7 @@ def _render_cross_sectional_results(
                 st.dataframe(rebal_df, use_container_width=True, hide_index=True)
                 st.download_button(
                     "Download Rebalance Log CSV",
-                    data=rebal_df.to_csv(index=False).encode("utf-8"),
+                    data=dataframe_to_safe_csv_bytes(rebal_df, index=False),
                     file_name=safe_filename("long_short_rebalance_log.csv"),
                     mime="text/csv",
                 )

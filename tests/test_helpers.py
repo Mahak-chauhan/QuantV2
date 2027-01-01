@@ -193,6 +193,47 @@ def test_render_news_cards_shows_empty_filter_guidance(monkeypatch):
     assert "keyword filter first" in messages[0]
 
 
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("=SUM(A1:A2)", "'=SUM(A1:A2)"),
+        ("+CMD|' /C calc'!A0", "'+CMD|' /C calc'!A0"),
+        ("@SUM(1+1)", "'@SUM(1+1)"),
+        ("\tcmd", "'\tcmd"),
+        ("\rcmd", "'\rcmd"),
+        ("RELIANCE.NS", "RELIANCE.NS"),
+        ("Plain note", "Plain note"),
+        (-42, -42),
+        (-3.14, -3.14),
+        (0, 0),
+    ],
+)
+def test_sanitize_csv_cell_neutralizes_risky_text_only(raw, expected):
+    from views.helpers import sanitize_csv_cell
+
+    assert sanitize_csv_cell(raw) == expected
+
+
+def test_dataframe_to_safe_csv_bytes_preserves_numbers_and_guards_text():
+    import pandas as pd
+
+    from views.helpers import dataframe_to_safe_csv_bytes
+
+    df = pd.DataFrame(
+        {
+            "ticker": ["=EVIL", "+TICK", "@AT", "\tTAB", "\rCR", "TCS.NS"],
+            "return_pct": [-12.5, 4.2, -0.01, 0.0, 1.5, 8.0],
+        }
+    )
+    csv_text = dataframe_to_safe_csv_bytes(df, index=False).decode("utf-8")
+    assert "'=EVIL" in csv_text
+    assert "'+TICK" in csv_text
+    assert "'@AT" in csv_text
+    assert "'\tTAB" in csv_text
+    assert "'\rCR" in csv_text
+    assert "TCS.NS" in csv_text
+    assert "-12.5" in csv_text
+    assert "'-12.5" not in csv_text
 def test_format_data_freshness_present_and_missing():
     from datetime import datetime, timezone
 

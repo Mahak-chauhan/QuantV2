@@ -3,6 +3,8 @@
 
 """Cross-Sectional portfolio construction and analytics dashboard view."""
 
+from datetime import datetime, timezone
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -44,6 +46,7 @@ from views.helpers import (
     FACTOR_TOOLTIPS,
     count_active_holdings,
     empty_filter_guidance,
+    format_data_freshness,
     render_metric_card,
     safe_filename,
     short_window_warning,
@@ -251,6 +254,7 @@ def handle_cross_sectional_mode(
             "start_date": start_date_str,
             "end_date": end_date_str,
             "run_context": run_context,
+            "loaded_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         }
         st.session_state["results_cs_v2"] = res_payload
         st.session_state["results_v2"] = res_payload
@@ -293,6 +297,7 @@ def _render_cross_sectional_results(
             f"Window: {window_lbl} | MA {ctx.get('ma_fast')}/{ctx.get('ma_slow')} | "
             f"Cost: {ctx.get('cost_bps')} bps"
         )
+        st.caption(format_data_freshness(res.get("universe_data"), loaded_at=res.get("loaded_at")))
         trading_dates = {
             ts for df in res.get("universe_data", {}).values() if not df.empty for ts in df.index
         }

@@ -304,6 +304,59 @@ def _clamp_float(val: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, float(val)))
 
 
+DATE_RANGE_PRESET_DAYS = {
+    "1Y": 365,
+    "3Y": 365 * 3,
+    "5Y": 365 * 5,
+}
+DEFAULT_HISTORY_FLOOR = date(2000, 1, 1)
+
+
+def compute_date_preset_range(
+    preset_label: str,
+    end_date: Optional[date] = None,
+    min_available_date: Optional[date] = None,
+) -> tuple[date, date]:
+    """Compute a valid (start_date, end_date) pair for a named date range preset."""
+    end_dt = end_date or date.today()
+    if preset_label in DATE_RANGE_PRESET_DAYS:
+        start_dt = end_dt - timedelta(days=DATE_RANGE_PRESET_DAYS[preset_label])
+    elif preset_label == "Max":
+        start_dt = min_available_date if min_available_date is not None else DEFAULT_HISTORY_FLOOR
+    else:
+        raise ValueError(f"Unknown date range preset: {preset_label}")
+
+    if min_available_date is not None and start_dt < min_available_date:
+        start_dt = min_available_date
+    if start_dt >= end_dt:
+        start_dt = end_dt - timedelta(days=1)
+    return start_dt, end_dt
+
+
+def _get_loaded_min_date(mode: str, selected_ticker: str) -> Optional[date]:
+    """Return the earliest available date from active session results if applicable."""
+    if mode == "Single Stock":
+        res = st.session_state.get("results_single_v2")
+        if res and res.get("ticker") == selected_ticker:
+            raw_df = res.get("raw_df")
+            if isinstance(raw_df, pd.DataFrame) and not raw_df.empty:
+                min_ts = pd.Timestamp(raw_df.index.min())
+                if pd.notna(min_ts):
+                    return min_ts.date()
+    return None
+
+
+def _apply_date_preset(preset_label: str, min_available_date: Optional[date] = None) -> None:
+    """Apply a date range preset to the custom Start/End Date session state."""
+    start_dt, end_dt = compute_date_preset_range(
+        preset_label,
+        end_date=date.today(),
+        min_available_date=min_available_date,
+    )
+    st.session_state["w_start_date"] = start_dt
+    st.session_state["w_end_date"] = end_dt
+
+
 def _on_universe_preset_change():
     preset_name = st.session_state.get("w_universe_preset")
     if preset_name in UNIVERSE_PRESETS:
@@ -831,6 +884,17 @@ def main():
             if use_custom_dates:
                 default_end = date.today()
                 default_start = default_end - timedelta(days=365 * 3)
+                min_avail = _get_loaded_min_date(mode, selected_ticker)
+                pcols = st.columns(4)
+                for idx, preset_lbl in enumerate(("1Y", "3Y", "5Y", "Max")):
+                    with pcols[idx]:
+                        st.button(
+                            preset_lbl,
+                            key=f"w_date_preset_{preset_lbl.lower()}",
+                            on_click=_apply_date_preset,
+                            args=(preset_lbl, min_avail),
+                            use_container_width=True,
+                        )
                 dcol1, dcol2 = st.columns(2)
                 with dcol1:
                     start_dt = st.date_input("Start Date", value=default_start, key="w_start_date")

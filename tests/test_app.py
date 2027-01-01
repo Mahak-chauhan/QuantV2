@@ -856,7 +856,7 @@ def test_date_range_presets_update_and_preserve_manual_dates():
     assert not at.exception
     assert at.sidebar.date_input(key="w_start_date").value == manual_start
 
-    
+
 def test_news_source_helpers_handle_missing_and_filter():
     articles = [
         {"title": "A", "publisher": "Reuters"},

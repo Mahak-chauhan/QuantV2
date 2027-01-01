@@ -58,8 +58,8 @@ def dataframe_to_safe_csv_bytes(
         safe_df.index = safe_df.index.map(sanitize_csv_cell)
     return safe_df.to_csv(index=index, index_label=index_label).encode("utf-8")
 
-  
-  def _extract_latest_date_str(data: object) -> Optional[str]:
+
+def _extract_latest_date_str(data: object) -> Optional[str]:
     """Return ISO date string of the latest market bar from a DataFrame, dict, or date-like value."""
     if data is None:
         return None

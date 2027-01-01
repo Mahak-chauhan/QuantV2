@@ -6,6 +6,7 @@
 import re
 import unicodedata
 from collections.abc import Mapping
+from datetime import date, datetime, timezone
 from html import escape
 from typing import Optional
 
@@ -56,6 +57,59 @@ def dataframe_to_safe_csv_bytes(
     if index and not pd.api.types.is_numeric_dtype(safe_df.index.dtype) and not pd.api.types.is_datetime64_any_dtype(safe_df.index.dtype):
         safe_df.index = safe_df.index.map(sanitize_csv_cell)
     return safe_df.to_csv(index=index, index_label=index_label).encode("utf-8")
+
+  
+  def _extract_latest_date_str(data: object) -> Optional[str]:
+    """Return ISO date string of the latest market bar from a DataFrame, dict, or date-like value."""
+    if data is None:
+        return None
+    if isinstance(data, pd.DataFrame):
+        if data.empty or len(data.index) == 0:
+            return None
+        try:
+            max_ts = pd.Timestamp(data.index.max())
+        except (TypeError, ValueError):
+            return None
+        return max_ts.strftime("%Y-%m-%d") if pd.notna(max_ts) else None
+    if isinstance(data, Mapping):
+        latest_ts: Optional[pd.Timestamp] = None
+        for frame in data.values():
+            if isinstance(frame, pd.DataFrame) and not frame.empty and len(frame.index) > 0:
+                try:
+                    ts = pd.Timestamp(frame.index.max())
+                except (TypeError, ValueError):
+                    continue
+                if pd.notna(ts) and (latest_ts is None or ts > latest_ts):
+                    latest_ts = ts
+        return latest_ts.strftime("%Y-%m-%d") if latest_ts is not None else None
+    if isinstance(data, datetime):
+        return data.strftime("%Y-%m-%d")
+    if isinstance(data, date):
+        return data.isoformat()
+    if isinstance(data, str) and data.strip():
+        return data.strip()
+    return None
+
+
+def format_data_freshness(
+    data: object = None,
+    loaded_at: Optional[object] = None,
+) -> str:
+    """Format a concise data freshness caption with a plain fallback when unavailable."""
+    parts: list[str] = []
+    latest_bar = _extract_latest_date_str(data)
+    if latest_bar:
+        parts.append(f"Latest market bar: {latest_bar}")
+
+    if isinstance(loaded_at, datetime):
+        ts = loaded_at.astimezone(timezone.utc) if loaded_at.tzinfo else loaded_at.replace(tzinfo=timezone.utc)
+        parts.append(f"Loaded: {ts.strftime('%Y-%m-%d %H:%M UTC')}")
+    elif isinstance(loaded_at, str) and loaded_at.strip():
+        parts.append(f"Loaded: {loaded_at.strip()}")
+
+    if not parts:
+        return "Data freshness: unavailable"
+    return "Data freshness: " + " | ".join(parts)
 
 
 def render_metric_card(label: str, value: str, css_class: str = "") -> str:

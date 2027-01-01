@@ -34,7 +34,7 @@ from quant_engine import (
     run_walk_forward,
 )
 from tests.test_quant_engine import make_synthetic_ohlcv
-from views.news import classify_headline_tone
+from views.news import ALL_SOURCES_OPTION, classify_headline_tone, filter_news_by_source, get_news_sources
 
 
 def test_fetch_data_handles_multiindex_and_empty():
@@ -802,4 +802,130 @@ def test_ui_declutter_layout_markers():
     assert "with st.expander(\"What's New in v2\", expanded=False):" in source
     assert "Available Universe ({len(STOCK_UNIVERSE)} stocks)" in source
     assert ".block-container { padding-top: 4.5rem;" in source
+
+
+def test_compute_date_preset_range_and_short_history_clamping():
+    from datetime import date
+
+    ref_end = date(2026, 6, 15)
+    s_1y, e_1y = app.compute_date_preset_range("1Y", end_date=ref_end)
+    assert e_1y == ref_end
+    assert (e_1y - s_1y).days == 365
+
+    s_3y, _ = app.compute_date_preset_range("3Y", end_date=ref_end)
+    assert (ref_end - s_3y).days == 365 * 3
+
+    s_5y, _ = app.compute_date_preset_range("5Y", end_date=ref_end)
+    assert (ref_end - s_5y).days == 365 * 5
+
+    s_max, _ = app.compute_date_preset_range("Max", end_date=ref_end)
+    assert s_max == date(2000, 1, 1)
+
+    # Short history clamps 5Y and Max without producing invalid dates
+    short_min = date(2025, 1, 1)
+    s_clamped, e_clamped = app.compute_date_preset_range("5Y", end_date=ref_end, min_available_date=short_min)
+    assert s_clamped == short_min
+    assert s_clamped < e_clamped
+
+    # Single-day / same-day history still produces start < end
+    s_same, e_same = app.compute_date_preset_range("Max", end_date=ref_end, min_available_date=ref_end)
+    assert s_same < e_same
+
+
+def test_date_range_presets_update_and_preserve_manual_dates():
+    from datetime import date, timedelta
+
+    app_path = Path(__file__).resolve().parent.parent / "app.py"
+    at = AppTest.from_file(str(app_path))
+    at.run(timeout=20)
+    at.sidebar.toggle(key="w_use_custom_dates").set_value(True).run(timeout=20)
+    assert not at.exception
+
+    btn_1y = [b for b in at.sidebar.button if b.key == "w_date_preset_1y"]
+    assert btn_1y
+    btn_1y[0].click().run(timeout=20)
+    assert not at.exception
+    expected_end = date.today()
+    expected_start_1y = expected_end - timedelta(days=365)
+    assert at.sidebar.date_input(key="w_start_date").value == expected_start_1y
+    assert at.sidebar.date_input(key="w_end_date").value == expected_end
+
+    # Manual date edit after using a preset is preserved
+    manual_start = date(2022, 2, 1)
+    at.sidebar.date_input(key="w_start_date").set_value(manual_start).run(timeout=20)
+    assert not at.exception
+    assert at.sidebar.date_input(key="w_start_date").value == manual_start
+
+
+def test_news_source_helpers_handle_missing_and_filter():
+    articles = [
+        {"title": "A", "publisher": "Reuters"},
+        {"title": "B", "publisher": ""},
+        {"title": "C"},
+        {"title": "D", "publisher": "Bloomberg"},
+        {"title": "E", "publisher": "Reuters"},
+    ]
+    sources = get_news_sources(articles)
+    assert sources == [ALL_SOURCES_OPTION, "Bloomberg", "Reuters"]
+
+    assert [a["title"] for a in filter_news_by_source(articles, ALL_SOURCES_OPTION)] == ["A", "B", "C", "D", "E"]
+    assert [a["title"] for a in filter_news_by_source(articles, "Reuters")] == ["A", "E"]
+    assert [a["title"] for a in filter_news_by_source(articles, "Bloomberg")] == ["D"]
+
+
+def test_market_news_source_filter_in_app():
+    app_path = Path(__file__).resolve().parent.parent / "app.py"
+    sample_articles = [
+        {
+            "title": "Reuters market rally",
+            "publisher": "Reuters",
+            "published_at": "2026-01-02 10:00 UTC",
+            "published_ts": 1767348000.0,
+            "category": "India Equities & Indices",
+            "source_ticker": "^NSEI",
+            "link": "https://example.com/1",
+            "summary": "Stocks surge.",
+        },
+        {
+            "title": "Bloomberg macro update",
+            "publisher": "Bloomberg",
+            "published_at": "2026-01-02 09:00 UTC",
+            "published_ts": 1767344400.0,
+            "category": "India Equities & Indices",
+            "source_ticker": "^NSEI",
+            "link": "https://example.com/2",
+            "summary": "Yields steady.",
+        },
+        {
+            "title": "Unattributed headline",
+            "publisher": "",
+            "published_at": "2026-01-02 08:00 UTC",
+            "published_ts": 1767340800.0,
+            "category": "India Equities & Indices",
+            "source_ticker": "^NSEI",
+            "link": "https://example.com/3",
+            "summary": "No publisher listed.",
+        },
+    ]
+
+    with patch("views.news.fetch_category_news", return_value=[dict(a) for a in sample_articles]):
+        at = AppTest.from_file(str(app_path))
+        at.run(timeout=20)
+        at.sidebar.radio[0].set_value("Market News").run(timeout=20)
+        assert not at.exception
+        source_box = at.selectbox(key="w_news_source")
+        assert source_box.options == [ALL_SOURCES_OPTION, "Bloomberg", "Reuters"]
+        assert any("Reuters market rally" in m.value for m in at.markdown)
+        assert any("Bloomberg macro update" in m.value for m in at.markdown)
+
+        source_box.set_value("Bloomberg").run(timeout=20)
+        assert not at.exception
+        assert any("Bloomberg macro update" in m.value for m in at.markdown)
+        assert not any("Reuters market rally" in m.value for m in at.markdown)
+
+        at.selectbox(key="w_news_source").set_value(ALL_SOURCES_OPTION).run(timeout=20)
+        assert not at.exception
+        assert any("Reuters market rally" in m.value for m in at.markdown)
+        assert any("Bloomberg macro update" in m.value for m in at.markdown)
+
 
